@@ -234,10 +234,25 @@ groups:
         description: "Standard tracing-subscriber EnvFilter syntax. Read directly by main.rs, not through Config."
         description_zh: "标准 tracing-subscriber EnvFilter 语法。由 main.rs 直接读取，不经 Config。"
   - id: canonical_node
-    note: "Optional Unix-only cohost ingress. No public route or Human RBAC bypass."
+    note: "Optional cohost v2 enrollment over a Unix socket or a local Windows named pipe."
     keys:
       - name: SOULAUTH_CANONICAL_NODE_CONFIG
         required: false
         default: ""
-        description: "Root-owned scope file for one verified born AI and trusted Node UID. Unset disables the private listener; invalid or empty paths refuse startup. See CANONICAL-NODE.md."
-        description_zh: "仅同机Unix私有入口；指向root所有且不可写的单一AI/Node范围文件。未设置不启用；无效或空路径拒绝启动。见CANONICAL-NODE.md。"
+        description: "Protected v2 Node configuration. Unset disables enrollment. Invalid files refuse startup. See CANONICAL-NODE.md."
+        description_zh: "受保护的同机 v2 节点配置。未设置时关闭登记入口，配置无效时拒绝启动。"
+      - name: SOULAUTH_CANONICAL_PEER_UID
+        required: false
+        default: ""
+        description: "Required for Unix enrollment only. Nonzero kernel UID of the trusted Node process."
+        description_zh: "仅在 Unix 启用登记时必填，指定受信任节点进程的非零系统 UID。"
+      - name: SOULAUTH_CANONICAL_KEY_GID
+        required: false
+        default: ""
+        description: "Unix only. Explicit dedicated numeric group for a group-readable root-owned credential."
+        description_zh: "Unix 凭据允许组读取时必须明确指定非零专用组 GID。"
+      - name: SOULAUTH_CANONICAL_NODE_SID
+        required: false
+        default: ""
+        description: "Windows enrollment requires the exact numeric SID of the Node account or service."
+        description_zh: "Windows 登记必须指定 Node 服务或账户的完整数字 SID。"

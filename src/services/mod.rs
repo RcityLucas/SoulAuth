@@ -16,5 +16,5 @@ pub mod rate_limiter;
 pub mod rbac;
 pub mod user_management;
 
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 pub mod canonical_node;

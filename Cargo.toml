@@ -69,6 +69,7 @@ dotenvy = "0.15"
 
 # 加密和哈希
 sha2 = "0.10"
+hmac = "0.12.1"
 # MFA 的 TOTP 密钥需要可逆加密后落库
 chacha20poly1305 = "0.10"
 
@@ -84,3 +85,9 @@ lettre = "0.11"
 
 [dev-dependencies]
 tokio-test = "0.4"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading"] }
