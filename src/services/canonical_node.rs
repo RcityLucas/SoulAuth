@@ -15,7 +15,11 @@ use sha2::{Digest, Sha256};
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::{path::PathBuf, sync::Arc};
 #[cfg(windows)]
-use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
+use tokio::net::windows::named_pipe::NamedPipeServer;
+#[cfg(windows)]
+mod pipe;
+#[cfg(unix)]
+mod unix;
 #[cfg(unix)]
 use tokio::net::UnixListener;
 use tokio::{
@@ -73,6 +77,8 @@ pub struct CanonicalNodeIngress {
     listener: NamedPipeServer,
     #[cfg(windows)]
     endpoint: String,
+    #[cfg(windows)]
+    access: pipe::Access,
     node: String,
     key: Vec<u8>,
 }
@@ -81,28 +87,34 @@ impl CanonicalNodeIngress {
         let Some(path) = std::env::var_os("SOULAUTH_CANONICAL_NODE_CONFIG") else {
             return Ok(None);
         };
-        let meta = std::fs::symlink_metadata(&path)?;
-        anyhow::ensure!(meta.is_file(), "invalid canonical config");
         #[cfg(unix)]
-        anyhow::ensure!(
-            meta.uid() == 0 && meta.mode() & 0o022 == 0,
-            "canonical config must be root owned and protected"
-        );
-        let config: Config = serde_json::from_slice(&std::fs::read(path)?)?;
+        let bytes = unix::load(std::path::Path::new(&path), false)?;
+        #[cfg(windows)]
+        let bytes = {
+            anyhow::ensure!(
+                std::fs::symlink_metadata(&path)?.is_file(),
+                "invalid canonical config"
+            );
+            std::fs::read(path)?
+        };
+        let config: Config = serde_json::from_slice(&bytes)?;
         anyhow::ensure!(
             config.contract == CONTRACT
                 && !config.node_ref.trim().is_empty()
                 && config.credential_file.is_absolute(),
             "invalid canonical scope"
         );
-        let meta = std::fs::symlink_metadata(&config.credential_file)?;
-        anyhow::ensure!(
-            meta.is_file() && (32..=4096).contains(&meta.len()),
-            "invalid credential file"
-        );
         #[cfg(unix)]
-        anyhow::ensure!(meta.mode() & 0o027 == 0, "credential must be private");
-        let key = std::fs::read(config.credential_file)?;
+        let key = unix::load(&config.credential_file, true)?;
+        #[cfg(windows)]
+        let key = {
+            let meta = std::fs::symlink_metadata(&config.credential_file)?;
+            anyhow::ensure!(
+                meta.is_file() && (32..=4096).contains(&meta.len()),
+                "invalid credential file"
+            );
+            std::fs::read(config.credential_file)?
+        };
         anyhow::ensure!(
             (32..=4096).contains(&key.len()),
             "invalid credential length"
@@ -156,12 +168,11 @@ impl CanonicalNodeIngress {
                 !suffix.is_empty() && !suffix.contains(['/', '\\']),
                 "invalid pipe name"
             );
-            let listener = ServerOptions::new()
-                .first_pipe_instance(true)
-                .reject_remote_clients(true)
-                .create(&config.endpoint)?;
+            let access = pipe::Access::configured()?;
+            let listener = access.create(&config.endpoint, true)?;
             Ok(Some(Self {
                 listener,
+                access,
                 endpoint: config.endpoint,
                 node: config.node_ref,
                 key,
@@ -188,9 +199,7 @@ impl CanonicalNodeIngress {
             #[cfg(windows)]
             let stream = {
                 tokio::select! {_=stop.changed()=>return Ok(()),r=listener.connect()=>r?};
-                let next = ServerOptions::new()
-                    .reject_remote_clients(true)
-                    .create(&self.endpoint)?;
+                let next = self.access.create(&self.endpoint, false)?;
                 std::mem::replace(&mut listener, next)
             };
             let _ = timeout(

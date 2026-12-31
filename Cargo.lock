@@ -3370,6 +3370,7 @@ dependencies = [
  "hmac",
  "jsonwebtoken",
  "lettre",
+ "libc",
  "oauth2",
  "qrcode",
  "rand 0.8.8",
@@ -3392,6 +3393,7 @@ dependencies = [
  "urlencoding",
  "uuid",
  "validator",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

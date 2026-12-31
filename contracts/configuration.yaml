@@ -246,3 +246,13 @@ groups:
         default: ""
         description: "Required for Unix enrollment only. Nonzero kernel UID of the trusted Node process."
         description_zh: "仅在 Unix 启用登记时必填，指定受信任节点进程的非零系统 UID。"
+      - name: SOULAUTH_CANONICAL_KEY_GID
+        required: false
+        default: ""
+        description: "Unix only. Explicit dedicated numeric group for a group-readable root-owned credential."
+        description_zh: "Unix 凭据允许组读取时必须明确指定非零专用组 GID。"
+      - name: SOULAUTH_CANONICAL_NODE_SID
+        required: false
+        default: ""
+        description: "Windows enrollment requires the exact numeric SID of the Node account or service."
+        description_zh: "Windows 登记必须指定 Node 服务或账户的完整数字 SID。"

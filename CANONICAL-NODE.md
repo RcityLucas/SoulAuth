@@ -26,14 +26,37 @@ Old registration-only frames and legacy configuration fail closed.
 Apply the existing canonical_source field and unique provider/subject
 index from schema.sql before enabling the listener. No runtime DDL is used.
 
-On Unix set `SOULAUTH_CANONICAL_PEER_UID` to the non-root Node UID.
-The server checks peer credentials before reading requests. Use a root-owned
-configuration without group or world write permission, a protected directory
-for the socket and a key readable only by the two services (e.g. mode 0640
-with a dedicated service group). On Windows restrict configuration, key
-and pipe access to service accounts via ACLs. The server claims the first
-pipe instance and rejects remote clients. Keep both transports local.
-Protect the endpoint from substitution. The v2 response itself is unsigned.
+### Unix
+
+Set `SOULAUTH_CANONICAL_PEER_UID` to the non-root Node UID. The server
+checks peer credentials before reading a request. Use absolute paths for
+the configuration and key. All parent directories and both files must be
+root-owned, without group or world write access. Symlinks are refused.
+The server verifies and reads each opened file using one descriptor.
+
+For a shared key, set `SOULAUTH_CANONICAL_KEY_GID` to a dedicated nonzero
+group containing only the services. Install the key with that group,
+owner root and mode 0440 or 0640. For private root access use 0400 or
+0600 with group root or the explicitly configured group. Protect the socket
+directory and allow the Node to access the group-readable socket.
+
+### Windows
+
+Set `SOULAUTH_CANONICAL_NODE_SID` to the full numeric SID of the Node user
+or individual service. Run each service under a dedicated identity.
+Sharing accounts means all processes with that identity have the same
+pipe rights. Restrict the key and configuration files to the service
+identities and trusted administrators.
+
+The first and subsequent pipe instances use a protected DACL. The
+SoulAuth process account has full access. A distinct Node SID has file
+read/write access for the existing Tokio duplex client. Windows file write
+rights for named pipes also include instance creation, so the Node account
+must be trusted. No blanket administrators or local-users ACE is added.
+After each creation SoulAuth reads back the access list and checks the
+exact principals and rights. Remote clients are rejected.
+
+Protect both endpoints against substitution. The v2 response is unsigned.
 
 ## Wire contract
 
