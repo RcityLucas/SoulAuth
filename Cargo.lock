@@ -3367,6 +3367,7 @@ dependencies = [
  "chrono",
  "dotenvy",
  "ed25519-dalek",
+ "hmac",
  "jsonwebtoken",
  "lettre",
  "oauth2",

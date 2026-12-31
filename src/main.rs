@@ -340,9 +340,9 @@ async fn main() -> anyhow::Result<()> {
         .parse()
         .map_err(|e| anyhow::anyhow!("Invalid BIND_ADDR `{}`: {e}", config.bind_addr))?;
     info!("Server listening on {}", addr);
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     let (canonical_stop, canonical_receiver) = tokio::sync::watch::channel(false);
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     let canonical_task =
         services::canonical_node::CanonicalNodeIngress::configured()?.map(|ingress| {
             let db = shared_db.clone();
@@ -363,7 +363,7 @@ async fn main() -> anyhow::Result<()> {
         tokio::signal::ctrl_c()
             .await
             .expect("Failed to receive shutdown signal");
-        #[cfg(unix)]
+        #[cfg(any(unix, windows))]
         let _ = canonical_stop.send(true);
         info!("Shutdown requested; draining HTTP requests");
     };
@@ -371,7 +371,7 @@ async fn main() -> anyhow::Result<()> {
         .serve(app.into_make_service_with_connect_info::<SocketAddr>())
         .with_graceful_shutdown(shutdown)
         .await?;
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     if let Some(task) = canonical_task {
         task.await??;
     }
